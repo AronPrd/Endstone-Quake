@@ -8,7 +8,7 @@ from endstone_quake.game import QuakeGameManager
 from endstone_quake.weapon import QuakeWeaponListener
 from endstone_quake.updater import run_auto_update
 
-__version__ = "0.2.2"
+__version__ = "0.2.3"
 
 YELLOW = "\033[33m"
 GREEN = "\033[32m"

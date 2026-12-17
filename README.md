@@ -19,31 +19,43 @@ Lorsqu'une version plus récente est disponible, le wheel est téléchargé dans
 
 ### Arènes
 
-| Commande | Description |
-|---|---|
-| `/p1quake` | Définit le coin 1 du modèle d'arène |
-| `/p2quake` | Définit le coin 2 du modèle d'arène |
-| `/savearenaquake` | Sauvegarde le modèle (blocs + spawns) |
-| `/addspawnquake` | Ajoute un spawn au modèle à la position actuelle |
-| `/clearspawnsquake` | Supprime tous les spawns du modèle |
-| `/placearenaquake <nom>` | Place une arène à partir du modèle |
-| `/cutarenaquake <nom>` | Retire une arène et vide sa zone |
-| `/listarenasquake` | Liste les arènes et leurs spawns |
-| `/arenabasequake` | Définit la zone de placement (x, z) |
+| Commande | Description | Permission |
+|---|---|---|
+| `/p1quake` | Définit le coin 1 du modèle d'arène | `quake.arena.admin` |
+| `/p2quake` | Définit le coin 2 du modèle d'arène | `quake.arena.admin` |
+| `/savearenaquake` | Sauvegarde le modèle (blocs + spawns) | `quake.arena.admin` |
+| `/addspawnquake` | Ajoute un spawn au modèle à la position actuelle | `quake.arena.admin` |
+| `/clearspawnsquake` | Supprime tous les spawns du modèle | `quake.arena.admin` |
+| `/placearenaquake <nom>` | Place une arène devant le joueur | `quake.arena.admin` |
+| `/cutarenaquake <nom>` | Retire une arène et vide sa zone | `quake.arena.admin` |
+| `/listarenasquake` | Liste les arènes et leurs spawns | `quake.arena.admin` |
+| `/arenabasequake` | Définit la zone de placement (x, z) | `quake.arena.admin` |
 
-Permission : `quake.arena.admin` (OP par défaut).
-
-Le modèle est sauvegardé par tranches de 64 blocs via des structures, puis rechargé automatiquement lors du placement. Les arènes sont espacées de 1000 blocs à partir de la base définie par `/arenabasequake`. Une arène en cours de partie ne peut pas être retirée.
+Le modèle est sauvegardé par tranches de 64 blocs via des structures natives Bedrock, puis rechargé automatiquement lors du placement. Les fichiers `.mcstructure` sont aussi copiés dans `plugins/quake/structures/mystructure/`. Une arène en cours de partie ne peut pas être retirée.
 
 ### Matchs
 
-| Commande | Description |
-|---|---|
-| `/quake join <arène>` | Rejoint ou crée une partie sur l'arène (alias : `rejoindre`) |
-| `/quake leave` | Quitte la partie en cours (alias : `quitter`) |
-| `/quake start <arène>` | Lance la partie sur l'arène |
-| `/quake stop <arène>` | Arrête la partie en cours |
-| `/quake list` | Liste les arènes et leur état (alias : `arenas`) |
+| Commande | Description | Permission |
+|---|---|---|
+| `/quake join <arène>` | Rejoint ou crée une partie sur l'arène (alias : `rejoindre`) | `quake.command.use` |
+| `/quake leave` | Quitte la partie en cours (alias : `quitter`) | `quake.command.use` |
+| `/quake list` | Liste les arènes et leur état (alias : `arenas`) | `quake.command.use` |
+| `/quake start <arène>` | Lance la partie sur l'arène | `quake.command.admin` |
+| `/quake stop <arène>` | Arrête la partie en cours | `quake.command.admin` |
+
+## Permissions
+
+| Permission | Défaut | Usage |
+|---|---|---|
+| `quake.command.use` | `true` | Commandes joueur : `/quake join`, `/quake leave`, `/quake list` |
+| `quake.command.admin` | `op` | Administration des parties : `/quake start`, `/quake stop` |
+| `quake.arena.admin` | `op` | Création, sauvegarde, placement et suppression des arènes |
+
+Pour donner l'administration des arènes à un grade non-op :
+
+```text
+/luckperms grant <groupe> permission quake.arena.admin
+```
 
 ## Déroulement d'une partie
 
@@ -66,12 +78,13 @@ L'arme est un `minecraft:iron_spear` nommé **Quake**, donné automatiquement au
 
 ## Fichiers de configuration
 
-Les données sont stockées dans `plugins/Quake/` :
+Les données sont stockées dans `plugins/quake/` :
 
 | Fichier | Contenu |
 |---|---|
-| `template/template.json` | Modèle d'arène : position min, taille, spawns relatifs |
+| `template/template.json` | Modèle d'arène : position min, taille, spawns relatifs, dimension |
 | `arenas.json` | Base de placement, espacement et arènes placées |
+| `structures/mystructure/` | Copie des fichiers `.mcstructure` générés |
 
 Structure de `arenas.json` :
 
@@ -85,6 +98,7 @@ Structure de `arenas.json` :
       "origin": [0, 0, 0],
       "size": [64, 32, 64],
       "spawns": [[0, 0, 0, 0]],
+      "dimension": "overworld",
       "ready": true
     }
   }
@@ -114,7 +128,7 @@ Le matchmaking ne gère aucune arène : il interroge le plugin Quake, qui lui re
 /mm set quake countdown_seconds 15
 ```
 
-Le deuxième argument de `/mm create` doit être **exactement** `Quake`, le nom déclaré dans `QuakePlugin.name`. Le premier argument `quake` est l'identifiant du jeu utilisé par les joueurs.
+Le deuxième argument de `/mm create` doit être **exactement** `quake`, la clé du plugin chargée par Endstone. Le premier argument `quake` est l'identifiant du jeu utilisé par les joueurs.
 
 Les joueurs rejoignent ensuite avec :
 
@@ -128,7 +142,7 @@ et quittent avec `/leave`.
 
 1. Placer au moins une arène avec `/placearenaquake <nom>`.
 2. Définir le hub avec `/mm sethub`.
-3. Créer le jeu avec `/mm create quake Quake`.
+3. Créer le jeu avec `/mm create quake quake`.
 4. Définir le lobby avec `/mm setlobby quake`.
 5. Ajuster les paramètres avec `/mm set quake ...`.
 6. Les joueurs utilisent `/join quake`.

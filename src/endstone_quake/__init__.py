@@ -8,7 +8,7 @@ from endstone_quake.game import QuakeGameManager
 from endstone_quake.weapon import QuakeWeaponListener
 from endstone_quake.updater import run_auto_update
 
-__version__ = "0.2.6"
+__version__ = "0.2.7"
 
 YELLOW = "\033[33m"
 GREEN = "\033[32m"
@@ -27,8 +27,17 @@ _commands["quake"] = {
         "/quake stop <arene: str>",
         "/quake list",
     ],
+    "permissions": ["quake.command.use"],
 }
 _permissions = dict(_arena_permissions)
+_permissions["quake.command.use"] = {
+    "description": "Utiliser les commandes de jeu Quake (join, leave, list)",
+    "default": True,
+}
+_permissions["quake.command.admin"] = {
+    "description": "Lancer ou arreter une partie Quake",
+    "default": "op",
+}
 
 
 class QuakePlugin(Plugin):
@@ -64,6 +73,10 @@ class QuakePlugin(Plugin):
 
     def on_command(self, sender: CommandSender, command: Command, args: list) -> bool:
         if command.name == "quake":
+            sub = args[0].lower() if args else ""
+            if sub in ("start", "stop") and not sender.has_permission("quake.command.admin"):
+                sender.send_message("§cTu n'as pas la permission de lancer ou d'arreter une partie.")
+                return True
             return self.game.handle_command(sender, args)
         if command.name.endswith("quake"):
             return self.arena_manager.handle(sender, command, args)

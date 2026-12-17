@@ -2,6 +2,7 @@ import json
 import math
 import os
 import re
+import shutil
 from pathlib import Path
 
 from endstone import Player
@@ -123,6 +124,27 @@ class ArenaManager:
         loc = player.location
         return (math.floor(loc.x), math.floor(loc.y), math.floor(loc.z))
 
+    def _export_structures(self):
+        root = self.dir.parent.parent
+        out = self.dir / "structures" / "mystructure"
+        out.mkdir(parents=True, exist_ok=True)
+        patterns = [
+            "worlds/*/structures/mystructure/*.mcstructure",
+            "worlds/*/behavior_packs/*/structures/mystructure/*.mcstructure",
+            "behavior_packs/*/structures/mystructure/*.mcstructure",
+            "development_behavior_packs/*/structures/mystructure/*.mcstructure",
+        ]
+        copied = 0
+        for pattern in patterns:
+            for path in root.glob(pattern):
+                shutil.copy2(path, out / path.name)
+                copied += 1
+        if copied:
+            self.plugin.logger.info(f"[{self.game}] {copied} fichier(s) .mcstructure copie(s) dans {out}")
+        else:
+            self.plugin.logger.warning(f"[{self.game}] fichiers .mcstructure introuvables dans {root}")
+        return copied
+
     def _do_p1(self, player, args):
         self.selection.setdefault(player.name, {})["p1"] = self._block(player)
         player.send_message(f"Point 1 : {self._block(player)}")
@@ -161,6 +183,7 @@ class ArenaManager:
                 self._dim_cmd(dimension, f"structure save {self._sname(i)} {x} {y} {z} {x + tx - 1} {y + ty - 1} {z + tz - 1} disk")
             self.template = {"min": mn, "size": size, "spawns": spawns, "dimension": dimension}
             self._save_template()
+            self._export_structures()
             player.send_message(f"Modele sauvegarde : {size[0]}x{size[1]}x{size[2]}, {len(spawns)} spawn(s).")
 
         def cleanup():

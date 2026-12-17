@@ -107,7 +107,7 @@ Le matchmaking ne gère aucune arène : il interroge le plugin Quake, qui lui re
 
 ```text
 /mm sethub
-/mm create quake Quake
+/mm create quake quake
 /mm setlobby quake
 /mm set quake min_players 2
 /mm set quake max_players 16

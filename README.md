@@ -17,7 +17,79 @@ Lorsqu'une version plus récente est disponible, le wheel est téléchargé dans
 
 ## Commandes
 
-Les commandes du jeu seront ajoutées avec le code des arènes et des matchs.
+### Arènes
+
+| Commande | Description |
+|---|---|
+| `/p1quake` | Définit le coin 1 du modèle d'arène |
+| `/p2quake` | Définit le coin 2 du modèle d'arène |
+| `/savearenaquake` | Sauvegarde le modèle (blocs + spawns) |
+| `/addspawnquake` | Ajoute un spawn au modèle à la position actuelle |
+| `/clearspawnsquake` | Supprime tous les spawns du modèle |
+| `/placearenaquake <nom>` | Place une arène à partir du modèle |
+| `/cutarenaquake <nom>` | Retire une arène et vide sa zone |
+| `/listarenasquake` | Liste les arènes et leurs spawns |
+| `/arenabasequake` | Définit la zone de placement (x, z) |
+
+Permission : `quake.arena.admin` (OP par défaut).
+
+Le modèle est sauvegardé par tranches de 64 blocs via des structures, puis rechargé automatiquement lors du placement. Les arènes sont espacées de 1000 blocs à partir de la base définie par `/arenabasequake`. Une arène en cours de partie ne peut pas être retirée.
+
+### Matchs
+
+| Commande | Description |
+|---|---|
+| `/quake join <arène>` | Rejoint ou crée une partie sur l'arène (alias : `rejoindre`) |
+| `/quake leave` | Quitte la partie en cours (alias : `quitter`) |
+| `/quake start <arène>` | Lance la partie sur l'arène |
+| `/quake stop <arène>` | Arrête la partie en cours |
+| `/quake list` | Liste les arènes et leur état (alias : `arenas`) |
+
+## Déroulement d'une partie
+
+- Compte à rebours de 5 secondes avec téléportation sur les spawns.
+- Premier joueur à 25 kills remporte la partie, ou fin après 10 minutes.
+- Alerte à 5 kills restants pour le joueur en tête.
+- Respawn automatique après élimination avec 3 secondes d'invincibilité.
+- Scoreboard latéral par arène affichant les kills.
+- Nettoyage automatique des tags, de l'arme et du scoreboard en fin de partie.
+
+## Arme
+
+L'arme est un `minecraft:iron_spear` nommé **Quake**, donné automatiquement au joueur.
+
+- Clic droit pour tirer un rayon d'une portée de 60 blocs.
+- Cooldown de 1,2 seconde avec barre de reload dans l'action bar.
+- Headshot si le rayon touche la tête (au-dessus de 1,55 bloc).
+- Particules et sons différents pour les kills normaux et les headshots.
+- Le rayon est bloqué par les blocs pleins.
+
+## Fichiers de configuration
+
+Les données sont stockées dans `plugins/Quake/` :
+
+| Fichier | Contenu |
+|---|---|
+| `template/template.json` | Modèle d'arène : position min, taille, spawns relatifs |
+| `arenas.json` | Base de placement, espacement et arènes placées |
+
+Structure de `arenas.json` :
+
+```json
+{
+  "base": [-100000, 0],
+  "spacing": 1000,
+  "arenas": {
+    "nom": {
+      "slot": 0,
+      "origin": [0, 0, 0],
+      "size": [64, 32, 64],
+      "spawns": [[0, 0, 0, 0]],
+      "ready": true
+    }
+  }
+}
+```
 
 ## Intégration matchmaking
 
@@ -33,4 +105,4 @@ Il peut donc être relié à un jeu via `/mm create quake Quake` dans le plugin 
 
 ## Release
 
-Pousser sur `main` déclenche le build et la publication du wheel via GitHub Actions.
+Pousser un tag `vX.Y.Z` déclenche le build et la publication du wheel via GitHub Actions.

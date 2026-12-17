@@ -147,19 +147,28 @@ class ArenaManager:
         mn = [min(a[i], b[i]) for i in range(3)]
         mx = [max(a[i], b[i]) for i in range(3)]
         size = [mx[i] - mn[i] + 1 for i in range(3)]
-        spawns = []
-        if self.template:
-            old = self.template["min"]
-            delta = [old[i] - mn[i] for i in range(3)]
-            spawns = [[s[0] + delta[0], s[1] + delta[1], s[2] + delta[2], s[3]] for s in self.template["spawns"]]
-            for i, _ in enumerate(self._tiles(self.template["size"])):
-                self._cmd_player(player, f"structure delete {self._sname(i)}")
-        for i, (ox, oy, oz, tx, ty, tz) in enumerate(self._tiles(size)):
-            x, y, z = mn[0] + ox, mn[1] + oy, mn[2] + oz
-            self._cmd_player(player, f"structure save {self._sname(i)} {x} {y} {z} {x + tx - 1} {y + ty - 1} {z + tz - 1} disk")
-        self.template = {"min": mn, "size": size, "spawns": spawns, "dimension": self._dim(player)}
-        self._save_template()
-        player.send_message(f"Modele sauvegarde : {size[0]}x{size[1]}x{size[2]}, {len(spawns)} spawn(s).")
+        dimension = self._dim(player)
+        area = f"{self.game}_save"
+        self._area(area, mn[0], mn[2], mn[0] + size[0], mn[2] + size[2], dimension)
+
+        def save():
+            spawns = []
+            if self.template:
+                old = self.template["min"]
+                delta = [old[i] - mn[i] for i in range(3)]
+                spawns = [[s[0] + delta[0], s[1] + delta[1], s[2] + delta[2], s[3]] for s in self.template["spawns"]]
+                for i, _ in enumerate(self._tiles(self.template["size"])):
+                    self._dim_cmd(dimension, f"structure delete {self._sname(i)}")
+            for i, (ox, oy, oz, tx, ty, tz) in enumerate(self._tiles(size)):
+                x, y, z = mn[0] + ox, mn[1] + oy, mn[2] + oz
+                self._dim_cmd(dimension, f"structure save {self._sname(i)} {x} {y} {z} {x + tx - 1} {y + ty - 1} {z + tz - 1} disk")
+            self.template = {"min": mn, "size": size, "spawns": spawns, "dimension": dimension}
+            self._save_template()
+            player.send_message(f"Modele sauvegarde : {size[0]}x{size[1]}x{size[2]}, {len(spawns)} spawn(s).")
+
+        self._later(40, save)
+        self._later(160, lambda: self._dim_cmd(dimension, f"tickingarea remove {area}"))
+        player.send_message("Sauvegarde du modele en cours...")
 
     def _do_addspawn(self, player, args):
         if not self.template:

@@ -112,7 +112,6 @@ Le matchmaking ne gère aucune arène : il interroge le plugin Quake, qui lui re
 /mm set quake min_players 2
 /mm set quake max_players 16
 /mm set quake countdown_seconds 15
-/mm set quake display_name Quake
 ```
 
 Le deuxième argument de `/mm create` doit être **exactement** `Quake`, le nom déclaré dans `QuakePlugin.name`. Le premier argument `quake` est l'identifiant du jeu utilisé par les joueurs.

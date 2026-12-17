@@ -136,6 +136,16 @@ et quittent avec `/leave`.
 
 Vérifier la liaison et les arènes disponibles avec `/mm list`.
 
+## Licence
+
+Ce projet est distribué sous la **ObiDev Studios Plugin License**.
+
+- Utilisation non commerciale uniquement.
+- Revente et redistribution payante interdites sans autorisation écrite.
+- Attribution obligatoire à ObiDev Studios.
+
+Le texte complet se trouve dans le fichier `LICENSE`.
+
 ## Release
 
-Pousser un tag `vX.Y.Z` déclenche le build et la publication du wheel via GitHub Actions.
+Pousser sur `main` déclenche le build et la publication du wheel via GitHub Actions.

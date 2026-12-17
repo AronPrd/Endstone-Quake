@@ -8,7 +8,7 @@ from endstone_quake.game import QuakeGameManager
 from endstone_quake.weapon import QuakeWeaponListener
 from endstone_quake.updater import run_auto_update
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 YELLOW = "\033[33m"
 GREEN = "\033[32m"
@@ -69,7 +69,6 @@ class QuakePlugin(Plugin):
             return self.arena_manager.handle(sender, command, args)
         return False
 
-    # API consommee par Endstone-MiniGame (matchmaking)
     def mm_list_arenas(self) -> list:
         return [
             {"id": aid, "free": self.game.can_remove_arena(aid)}

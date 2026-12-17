@@ -81,6 +81,22 @@ class ArenaManager:
             self.plugin.logger.warning(f"[{self.game}] commande echouee: {command}")
         return ok
 
+    def _dim(self, player):
+        try:
+            return str(player.location.dimension.name).lower()
+        except Exception:
+            return "overworld"
+
+    def _cmd_player(self, player, command):
+        server = self.plugin.server
+        ok = server.dispatch_command(player, command)
+        if not ok:
+            self.plugin.logger.warning(f"[{self.game}] commande echouee: {command}")
+        return ok
+
+    def _dim_cmd(self, dimension, command):
+        return self._cmd(f"execute in {dimension} run {command}")
+
     def _later(self, ticks, fn):
         self.plugin.server.scheduler.run_task(self.plugin, fn, delay=ticks)
 
@@ -94,8 +110,8 @@ class ArenaManager:
     def _sname(self, i):
         return f"mystructure:{self.game}_tpl_{i}"
 
-    def _area(self, name, x0, z0, x1, z1):
-        self._cmd(f"tickingarea add {x0} 0 {z0} {x1} 0 {z1} {name} true")
+    def _area(self, name, x0, z0, x1, z1, dimension="overworld"):
+        self._dim_cmd(dimension, f"tickingarea add {x0} 0 {z0} {x1} 0 {z1} {name} true")
 
     def handle(self, sender, command, args):
         action = command.name[: -len(self.game)]
@@ -137,11 +153,11 @@ class ArenaManager:
             delta = [old[i] - mn[i] for i in range(3)]
             spawns = [[s[0] + delta[0], s[1] + delta[1], s[2] + delta[2], s[3]] for s in self.template["spawns"]]
             for i, _ in enumerate(self._tiles(self.template["size"])):
-                self._cmd(f"structure delete {self._sname(i)}")
+                self._cmd_player(player, f"structure delete {self._sname(i)}")
         for i, (ox, oy, oz, tx, ty, tz) in enumerate(self._tiles(size)):
             x, y, z = mn[0] + ox, mn[1] + oy, mn[2] + oz
-            self._cmd(f"structure save {self._sname(i)} {x} {y} {z} {x + tx - 1} {y + ty - 1} {z + tz - 1} disk")
-        self.template = {"min": mn, "size": size, "spawns": spawns}
+            self._cmd_player(player, f"structure save {self._sname(i)} {x} {y} {z} {x + tx - 1} {y + ty - 1} {z + tz - 1} disk")
+        self.template = {"min": mn, "size": size, "spawns": spawns, "dimension": self._dim(player)}
         self._save_template()
         player.send_message(f"Modele sauvegarde : {size[0]}x{size[1]}x{size[2]}, {len(spawns)} spawn(s).")
 
@@ -198,19 +214,20 @@ class ArenaManager:
         bx, bz = self.data["base"]
         origin = [bx + slot * spacing, mn[1], bz]
         spawns = [[origin[0] + s[0], origin[1] + s[1], origin[2] + s[2], s[3]] for s in self.template["spawns"]]
-        arena = {"slot": slot, "origin": origin, "size": size, "spawns": spawns, "ready": False}
+        dimension = self.template.get("dimension", "overworld")
+        arena = {"slot": slot, "origin": origin, "size": size, "spawns": spawns, "dimension": dimension, "ready": False}
         self.data["arenas"][name] = arena
         self._save_arenas()
 
         area = f"{self.game}_{name}"
-        self._area(area, origin[0], origin[2], origin[0] + size[0], origin[2] + size[2])
+        self._area(area, origin[0], origin[2], origin[0] + size[0], origin[2] + size[2], dimension)
 
         def load():
             for i, (ox, oy, oz, *_r) in enumerate(self._tiles(size)):
-                self._cmd(f"structure load {self._sname(i)} {origin[0] + ox} {origin[1] + oy} {origin[2] + oz}")
+                self._dim_cmd(dimension, f"structure load {self._sname(i)} {origin[0] + ox} {origin[1] + oy} {origin[2] + oz}")
 
         def finish():
-            self._cmd(f"tickingarea remove {area}")
+            self._dim_cmd(dimension, f"tickingarea remove {area}")
             arena["ready"] = True
             for cb in self.on_arena_added:
                 cb(name, arena)
@@ -234,8 +251,9 @@ class ArenaManager:
         del self.data["arenas"][name]
         self._save_arenas()
         o, s = arena["origin"], arena["size"]
+        dimension = arena.get("dimension", "overworld")
         area = f"{self.game}_{name}_cut"
-        self._area(area, o[0], o[2], o[0] + s[0], o[2] + s[2])
+        self._area(area, o[0], o[2], o[0] + s[0], o[2] + s[2], dimension)
 
         def clear():
             for x in range(0, s[0], FILL_TILE):
@@ -245,8 +263,8 @@ class ArenaManager:
                         x2 = o[0] + min(x + FILL_TILE, s[0]) - 1
                         y2 = o[1] + min(y + FILL_TILE, s[1]) - 1
                         z2 = o[2] + min(z + FILL_TILE, s[2]) - 1
-                        self._cmd(f"fill {x1} {y1} {z1} {x2} {y2} {z2} air")
+                        self._dim_cmd(dimension, f"fill {x1} {y1} {z1} {x2} {y2} {z2} air")
 
         self._later(40, clear)
-        self._later(120, lambda: self._cmd(f"tickingarea remove {area}"))
+        self._later(120, lambda: self._dim_cmd(dimension, f"tickingarea remove {area}"))
         sender.send_message(f"Arene '{name}' retiree.")

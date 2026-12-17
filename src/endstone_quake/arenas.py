@@ -276,8 +276,12 @@ class ArenaManager:
         self._save_arenas()
         o, s = arena["origin"], arena["size"]
         dimension = arena.get("dimension", "overworld")
-        area = f"{self.game}_{name}_cut"
-        self._area(area, o[0], o[2], o[0] + s[0], o[2] + s[2], dimension)
+        areas = []
+        for sx in range(0, s[0], 128):
+            w = min(128, s[0] - sx)
+            area = f"{self.game}_{name}_cut_{sx}"
+            self._area(area, o[0] + sx, o[2], o[0] + sx + w - 1, o[2] + s[2] - 1, dimension)
+            areas.append(area)
 
         def clear():
             for x in range(0, s[0], FILL_TILE):
@@ -289,6 +293,10 @@ class ArenaManager:
                         z2 = o[2] + min(z + FILL_TILE, s[2]) - 1
                         self._dim_cmd(dimension, f"fill {x1} {y1} {z1} {x2} {y2} {z2} air")
 
-        self._later(40, clear)
-        self._later(120, lambda: self._dim_cmd(dimension, f"tickingarea remove {area}"))
+        def cleanup():
+            for area in areas:
+                self._dim_cmd(dimension, f"tickingarea remove {area}")
+
+        self._later(60, clear)
+        self._later(200, cleanup)
         sender.send_message(f"Arene '{name}' retiree.")

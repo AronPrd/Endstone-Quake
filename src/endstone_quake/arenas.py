@@ -219,10 +219,19 @@ class ArenaManager:
         if size[0] + 32 > spacing:
             sender.send_message("Modele trop large pour l'espacement configure.")
             return
-        used = {a["slot"] for a in self.data["arenas"].values()}
-        slot = next(i for i in range(10000) if i not in used)
-        bx, bz = self.data["base"]
-        origin = [bx + slot * spacing, mn[1], bz]
+        if isinstance(sender, Player):
+            loc = sender.location
+            yaw = math.radians(loc.yaw)
+            dist = 8 + size[0] / 2
+            ox = math.floor(loc.x - math.sin(yaw) * dist)
+            oz = math.floor(loc.z + math.cos(yaw) * dist)
+            origin = [ox, math.floor(loc.y), oz]
+            slot = 0
+        else:
+            used = {a["slot"] for a in self.data["arenas"].values()}
+            slot = next(i for i in range(10000) if i not in used)
+            bx, bz = self.data["base"]
+            origin = [bx + slot * spacing, mn[1], bz]
         spawns = [[origin[0] + s[0], origin[1] + s[1], origin[2] + s[2], s[3]] for s in self.template["spawns"]]
         dimension = self.template.get("dimension", "overworld")
         arena = {"slot": slot, "origin": origin, "size": size, "spawns": spawns, "dimension": dimension, "ready": False}

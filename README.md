@@ -91,7 +91,7 @@ Structure de `arenas.json` :
 }
 ```
 
-## Intégration matchmaking
+## Intégration Endstone-MiniGame
 
 Le plugin expose l'API attendue par Endstone-MiniGame :
 
@@ -101,7 +101,40 @@ def mm_start_game(self, players, arena_id) -> bool: ...
 def mm_remove_player(self, player) -> None: ...
 ```
 
-Il peut donc être relié à un jeu via `/mm create quake Quake` dans le plugin de matchmaking.
+Le matchmaking ne gère aucune arène : il interroge le plugin Quake, qui lui renvoie la liste des arènes libres et lance les parties via `mm_start_game`.
+
+### Commandes exactes
+
+```text
+/mm sethub
+/mm create quake Quake
+/mm setlobby quake
+/mm set quake min_players 2
+/mm set quake max_players 16
+/mm set quake countdown_seconds 15
+/mm set quake display_name Quake
+```
+
+Le deuxième argument de `/mm create` doit être **exactement** `Quake`, le nom déclaré dans `QuakePlugin.name`. Le premier argument `quake` est l'identifiant du jeu utilisé par les joueurs.
+
+Les joueurs rejoignent ensuite avec :
+
+```text
+/join quake
+```
+
+et quittent avec `/leave`.
+
+### Ordre de mise en place
+
+1. Placer au moins une arène avec `/placearenaquake <nom>`.
+2. Définir le hub avec `/mm sethub`.
+3. Créer le jeu avec `/mm create quake Quake`.
+4. Définir le lobby avec `/mm setlobby quake`.
+5. Ajuster les paramètres avec `/mm set quake ...`.
+6. Les joueurs utilisent `/join quake`.
+
+Vérifier la liaison et les arènes disponibles avec `/mm list`.
 
 ## Release
 

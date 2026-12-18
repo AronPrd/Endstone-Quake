@@ -1,101 +1,101 @@
 # Endstone-Quake
 
-Plugin mini-jeu Quake pour serveur Endstone.
+Quake mini-game plugin for Endstone servers.
 
 ## Installation
 
-Placez le fichier `endstone_quake-X.Y.Z-py3-none-any.whl` dans le dossier `plugins/` du serveur, puis redemarrez.
+Drop `endstone_quake-X.Y.Z-py3-none-any.whl` into the server's `plugins/` folder, then restart.
 
 ## Auto-update
 
-Le plugin verifie la derniere release stable GitHub :
+The plugin checks the latest stable GitHub release:
 
-- au demarrage ;
-- a l'arret du serveur ;
+- on startup;
+- on server shutdown.
 
-Lorsqu'une version plus recente est disponible, le wheel est telecharge dans `plugins/`, l'ancienne installation est supprimee, puis la nouvelle version est appliquee au redemarrage suivant. Les prereleases et versions beta sont ignorees.
+When a newer version is available, the wheel is downloaded to `plugins/`, the previous installation is removed and the new version is installed. Restart the server to apply it. Pre-releases and beta versions are ignored.
 
 ## Permissions
 
-Le plugin n'utilise que deux permissions, basees sur les OP :
+The plugin uses two OP-based permissions:
 
-| Permission | Defaut | Usage |
+| Permission | Default | Usage |
 |---|---|---|
-| `quake.command.use` | `true` | Consulter les arenes : `/quake list` |
-| `quake.command.admin` | `op` | Tout le reste : arenes, `/quake join`, `/quake stop` |
+| `quake.command.use` | `true` | View arenas: `/quake list` |
+| `quake.command.admin` | `op` | Everything else: arenas, `/quake join`, `/quake stop` |
 
-Seul `quake.command.use` est accorde aux joueurs normaux. Toutes les commandes d'administration (gestion des arenes, join, stop) passent par `quake.command.admin` et sont donc reservees aux OP.
+Only `quake.command.use` is granted to normal players. All administrative commands (arena management, join, stop) go through `quake.command.admin` and are therefore reserved for operators.
 
-## Commandes
+## Commands
 
-### Arenes (OP)
+### Arenas (OP)
 
-| Commande | Description |
+| Command | Description |
 |---|---|
-| `/p1quake` | Definit le coin 1 du modele d'arene |
-| `/p2quake` | Definit le coin 2 du modele d'arene |
-| `/savearenaquake` | Sauvegarde le modele (blocs + spawns) |
-| `/addspawnquake` | Ajoute un spawn au modele a la position actuelle |
-| `/clearspawnsquake` | Supprime tous les spawns du modele |
-| `/placearenaquake <nom>` | Place une arene devant le joueur |
-| `/cutarenaquake <nom>` | Retire une arene et vide sa zone |
-| `/listarenasquake` | Liste les arenes et leurs spawns |
+| `/p1quake` | Set corner 1 of the arena template |
+| `/p2quake` | Set corner 2 of the arena template |
+| `/savearenaquake` | Save the template (blocks + spawns) |
+| `/addspawnquake` | Add a spawn to the template at your position |
+| `/clearspawnsquake` | Remove all template spawns |
+| `/placearenaquake <name>` | Place an arena in front of the player |
+| `/cutarenaquake <name>` | Remove an arena and clear its area |
+| `/listarenasquake` | List arenas and their spawns |
 
-Le modele est sauvegarde par tranches de 64 blocs via des structures natives Bedrock, puis recharge automatiquement lors du placement. Une arene en cours de partie ne peut pas etre retiree.
+The template is saved in 64-block slices using native Bedrock structures, then loaded automatically when placing. An arena with a running match cannot be removed.
 
-### Matchs
+### Matches
 
-| Commande | Description | Acces |
+| Command | Description | Access |
 |---|---|---|
-| `/quake join <arene>` | Rejoint une partie **en cours** sur l'arene (n'en cree pas) | OP |
-| `/quake stop <arene>` | Arrete la partie en cours (ou la premiere partie active si aucune arene n'est precisee) | OP |
-| `/quake list` | Liste les arenes et leur etat | Tous |
+| `/quake join <arena>` | Join a **running** match on the arena (does not create one) | OP |
+| `/quake stop <arena>` | Stop the running match (or the first active match if no arena is given) | OP |
+| `/quake list` | List arenas and their state | Everyone |
 
-Le lancement d'une partie se fait via le matchmaking Endstone-MiniGame (voir plus bas), pas par une commande manuelle.
+Matches are launched through the Endstone-MiniGame matchmaking (see below), not by a manual command.
 
-## Deroulement d'une partie
+## Match flow
 
-- Compte a rebours de 5 secondes avec teleportation sur les spawns.
-- Premier joueur a 25 kills remporte la partie, ou fin apres 10 minutes.
-- Alerte a 5 kills restants pour le joueur en tete.
-- Respawn automatique apres elimination avec 3 secondes d'invincibilite.
-- Scoreboard lateral par arene affichant les kills.
-- Nettoyage automatique des tags, de l'arme et du scoreboard en fin de partie.
+- 5-second countdown with teleportation to the spawns.
+- First player to 25 kills wins, or the match ends after 10 minutes.
+- Alert when the leader is 5 kills away from victory.
+- Automatic respawn after elimination with 3 seconds of invincibility.
+- Per-arena sidebar scoreboard showing kills.
+- Automatic cleanup of tags, weapon and scoreboard at the end of the match.
 
-## Securite des joueurs
+## Player safety
 
-- Si un joueur se deconnecte en pleine partie, il est immediatement retire du match.
-- Son arme Quake et son tag d'invincibilite lui sont retires pour ne rien laisser dans son inventaire.
-- A sa reconnexion, tout objet residuel de Quake est retire s'il ne participe pas a une partie.
-- Si un joueur quitte et que la partie se retrouve vide, elle est terminee automatiquement.
+- If a player disconnects mid-match, they are removed from the match immediately.
+- Their Quake weapon and invincibility tag are removed so nothing is left in their inventory.
+- On reconnection, any leftover Quake item is removed if they are not in a match.
+- If a player leaves and the match becomes empty, it ends automatically.
 
-## Arme
+## Weapon
 
-L'arme est un `minecraft:iron_spear` nomme **Quake**, donne automatiquement au joueur.
+The weapon is a `minecraft:iron_spear` named **Quake**, given automatically to the player.
 
-- Clic droit pour tirer un rayon d'une portee de 60 blocs.
-- Cooldown de 1,2 seconde avec barre de reload dans l'action bar.
-- Headshot si le rayon touche la tete (au-dessus de 1,55 bloc).
-- Particules et sons differents pour les kills normaux et les headshots.
-- Le rayon est bloque par les blocs pleins.
+- Right-click to fire a ray with a 60-block range.
+- 1.2-second cooldown with a reload bar in the action bar.
+- Headshot when the ray hits the head (above 1.55 blocks).
+- Different particles and sounds for normal kills and headshots.
+- The ray is blocked by solid blocks.
 
-## Fichiers de configuration
+## Configuration files
 
-Les donnees sont stockees dans `plugins/quake/` :
+Data is stored in `plugins/quake/`:
 
-| Fichier | Contenu |
+| File | Content |
 |---|---|
-| `template/template.json` | Modele d'arene : position min, taille, spawns relatifs, dimension |
-| `arenas.json` | Base de placement, espacement et arenes placees |
+| `template/template.json` | Arena template: min position, size, relative spawns, dimension |
+| `arenas.json` | Placement base, spacing and placed arenas |
 
-Structure de `arenas.json` :
+Structure of `arenas.json`:
 
 ```json
 {
   "base": [-100000, 0],
   "spacing": 1000,
   "arenas": {
-    "nom": {
+    "name": {
       "slot": 0,
       "origin": [0, 0, 0],
       "size": [64, 32, 64],
@@ -107,9 +107,9 @@ Structure de `arenas.json` :
 }
 ```
 
-## Integration Endstone-MiniGame
+## Endstone-MiniGame integration
 
-Le plugin expose l'API attendue par Endstone-MiniGame :
+The plugin exposes the API expected by Endstone-MiniGame:
 
 ```python
 def mm_list_arenas(self) -> list: ...
@@ -117,9 +117,9 @@ def mm_start_game(self, players, arena_id) -> bool: ...
 def mm_remove_player(self, player) -> None: ...
 ```
 
-Le matchmaking ne gere aucune arene : il interroge le plugin Quake, qui lui renvoie la liste des arenes libres et lance les parties via `mm_start_game`.
+Matchmaking does not manage arenas: it queries the Quake plugin, which returns the list of free arenas and starts matches through `mm_start_game`.
 
-### Commandes exactes
+### Exact commands
 
 ```text
 /mm sethub
@@ -130,27 +130,27 @@ Le matchmaking ne gere aucune arene : il interroge le plugin Quake, qui lui renv
 /mm set quake countdown_seconds 15
 ```
 
-Le deuxieme argument de `/mm create` doit etre **exactement** `quake`, la cle du plugin chargee par Endstone. Le premier argument `quake` est l'identifiant du jeu utilise par les joueurs.
+The second argument of `/mm create` must be **exactly** `quake`, the key of the plugin loaded by Endstone. The first `quake` argument is the game identifier used by players.
 
-Les joueurs rejoignent ensuite avec :
+Players then join with:
 
 ```text
 /join quake
 ```
 
-et quittent avec `/leave`.
+and leave with `/leave`.
 
-### Ordre de mise en place
+### Setup order
 
-1. Placer au moins une arene avec `/placearenaquake <nom>`.
-2. Definir le hub avec `/mm sethub`.
-3. Creer le jeu avec `/mm create quake quake`.
-4. Definir le lobby avec `/mm setlobby quake`.
-5. Ajuster les parametres avec `/mm set quake ...`.
-6. Les joueurs utilisent `/join quake`.
+1. Place at least one arena with `/placearenaquake <name>`.
+2. Set the hub with `/mm sethub`.
+3. Create the game with `/mm create quake quake`.
+4. Set the lobby with `/mm setlobby quake`.
+5. Adjust settings with `/mm set quake ...`.
+6. Players use `/join quake`.
 
-Verifier la liaison et les arenes disponibles avec `/mm list`.
+Check the link and available arenas with `/mm list`.
 
 ## Release
 
-Pousser sur `main` declenche le build et la publication du wheel via GitHub Actions.
+Pushing to `main` triggers the build and publishes the wheel through GitHub Actions.

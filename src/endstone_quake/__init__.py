@@ -8,14 +8,16 @@ from endstone_quake.game import QuakeGameManager
 from endstone_quake.weapon import QuakeWeaponListener
 from endstone_quake.updater import run_auto_update
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 
 YELLOW = "\033[33m"
 GREEN = "\033[32m"
 ORANGE = "\033[38;5;208m"
 RESET = "\033[0m"
 
-_commands = dict(make_arena_commands("quake"))
+_arena_commands, _arena_permissions = make_arena_commands("quake")
+
+_commands = dict(_arena_commands)
 _commands["quake"] = {
     "description": "Commandes du mini-jeu Quake",
     "usages": [
@@ -25,15 +27,14 @@ _commands["quake"] = {
     ],
     "permissions": ["quake.command.use"],
 }
-_permissions = {
-    "quake.command.use": {
-        "description": "Lister les arenes Quake",
-        "default": True,
-    },
-    "quake.command.admin": {
-        "description": "Administration Quake (arenes, join, stop) - reserve aux OP",
-        "default": "op",
-    },
+_permissions = dict(_arena_permissions)
+_permissions["quake.command.use"] = {
+    "description": "Lister les arenes Quake",
+    "default": True,
+}
+_permissions["quake.command.admin"] = {
+    "description": "Administration Quake (arenes, join, stop) - reserve aux OP",
+    "default": "op",
 }
 
 

@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "endstone-quake"
-version = "1.0.3"
-description = "Plugin mini-jeu Quake pour serveur Endstone"
+version = "1.1.0"
+description = "Quake mini-game plugin for Endstone servers"
 requires-python = ">=3.9"
 dependencies = ["endstone"]
 

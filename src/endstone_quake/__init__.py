@@ -1,14 +1,17 @@
 """Quake - mini-game for Endstone servers."""
 
+import time
+
 from endstone.plugin import Plugin
 from endstone.command import Command, CommandSender
 
+from endstone_quake import theme
 from endstone_quake.arenas import ArenaManager, make_arena_commands
 from endstone_quake.game import QuakeGameManager
 from endstone_quake.weapon import QuakeWeaponListener
 from endstone_quake.updater import run_auto_update
 
-__version__ = "1.1.2"
+__version__ = "1.1.3"
 
 YELLOW = "\033[33m"
 GREEN = "\033[32m"
@@ -36,6 +39,56 @@ _permissions["quake.command.admin"] = {
     "description": "Quake administration (arenas, join, stop) - operators only",
     "default": "op",
 }
+
+
+def _da_countdown(self, match):
+    """Shared ObiDev countdown: `Starting 5s  ||||...` on the action bar."""
+    match["starting"] = True
+    total = self.PRE_START_FREEZE_SECONDS
+    remaining = {"v": total}
+
+    def tick():
+        if match.get("ended"):
+            return
+        if remaining["v"] > 0:
+            bar = theme.bar(remaining["v"], total, length=20)
+            text = f"{theme.AQUA}Starting {theme.YELLOW}{remaining['v']}s  {bar}"
+            for name in list(match["players"]):
+                player = self.get_online_player(name)
+                spawn = match["spawns"].get(name)
+                if player is not None:
+                    theme.actionbar(player, text)
+                    if spawn:
+                        self.teleport(player, spawn[0], spawn[1], spawn[2], spawn[3], 0)
+                if 1 <= remaining["v"] <= 5:
+                    theme.sound(self.plugin.server, name, "random.orb", 1.0, 1.0 + (5 - remaining["v"]) * 0.1)
+            remaining["v"] -= 1
+        else:
+            match["starting"] = False
+            match["started"] = True
+            match["start_time"] = time.time()
+            for name in list(match["players"]):
+                player = self.get_online_player(name)
+                if player is not None:
+                    theme.actionbar(player, f"{theme.GREEN}{theme.BOLD}GO! {theme.GRAY}- {theme.WHITE}Quake")
+                    theme.sound(self.plugin.server, name, "random.levelup", 1.0, 1.2)
+            self._refresh_scoreboard(match)
+            task = match.get("countdown_task")
+            if task is not None:
+                task.cancel()
+
+    match["countdown_task"] = self.plugin.server.scheduler.run_task(
+        self.plugin, tick, delay=0, period=20
+    )
+    end_task = self.plugin.server.scheduler.run_task(
+        self.plugin,
+        lambda: self.end_match(match["arena"], reason="time"),
+        delay=self.MATCH_DURATION_SECONDS * 20,
+    )
+    match["tasks"].append(end_task)
+
+
+QuakeGameManager._schedule_countdown = _da_countdown
 
 
 class QuakePlugin(Plugin):

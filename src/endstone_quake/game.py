@@ -185,7 +185,7 @@ class QuakeGameManager:
             if match.get("ended"):
                 return
             if remaining["v"] > 0:
-                self.broadcast_title(match, f"\u00a7e{remaining['v']}", "\u00a77Preparation...")
+                self.broadcast_title(match, f"\u00a7e{remaining['v']}", "\u00a77Get ready...")
                 for name in list(match["players"]):
                     player = self.get_online_player(name)
                     spawn = match["spawns"].get(name)
@@ -196,7 +196,7 @@ class QuakeGameManager:
                 match["starting"] = False
                 match["started"] = True
                 match["start_time"] = time.time()
-                self.broadcast_title(match, "\u00a7aGO !", "\u00a7fPremier a 25 kills")
+                self.broadcast_title(match, "\u00a7aGO!", "\u00a7fFirst to 25 kills")
                 self._refresh_scoreboard(match)
                 task = match.get("countdown_task")
                 if task is not None:
@@ -216,7 +216,7 @@ class QuakeGameManager:
         sub = (args[0].lower() if args else "help")
         if sub in ("join", "rejoindre"):
             if not isinstance(sender, Player):
-                sender.send_message("Reserve aux joueurs.")
+                sender.send_message("Player-only command.")
                 return True
             self.cmd_join(sender, args[1].lower() if len(args) > 1 else None)
             return True
@@ -226,24 +226,24 @@ class QuakeGameManager:
         if sub in ("list", "arenas"):
             self.cmd_list(sender)
             return True
-        sender.send_message("\u00a7e/quake join <arene> \u00a77- rejoindre une partie en cours (OP)")
-        sender.send_message("\u00a7e/quake stop <arene> \u00a77- arreter (OP)")
-        sender.send_message("\u00a7e/quake list \u00a77- arenes")
+        sender.send_message("\u00a7e/quake join <arena> \u00a77- join a running match (OP)")
+        sender.send_message("\u00a7e/quake stop <arena> \u00a77- stop the match (OP)")
+        sender.send_message("\u00a7e/quake list \u00a77- arenas")
         return True
 
     def cmd_join(self, player, arena_name):
         if self.is_playing(player.name):
-            player.send_message("\u00a7cTu es deja dans une partie.")
+            player.send_message("\u00a7cYou are already in a match.")
             return
         if arena_name is None:
-            player.send_message("\u00a7cPrecise l'arene : /quake join <arene>.")
+            player.send_message("\u00a7cSpecify the arena: /quake join <arena>.")
             return
         match = self.active_matches.get(arena_name)
         if match is None or match.get("ended") or not match.get("started"):
-            player.send_message("\u00a7cAucune partie en cours sur cette arene.")
+            player.send_message("\u00a7cNo match is running in this arena.")
             return
         if player.name in match["players"]:
-            player.send_message("\u00a7cTu es deja dans cette partie.")
+            player.send_message("\u00a7cYou are already in this match.")
             return
         arena = self.arenas.arenas().get(arena_name)
         spawn = self._spawn_of(arena) if arena else None
@@ -257,25 +257,25 @@ class QuakeGameManager:
         if spawn:
             self.teleport(player, spawn[0], spawn[1], spawn[2], spawn[3], 0)
         self._refresh_scoreboard(match)
-        player.send_message(f"\u00a7aPartie rejointe : \u00a7e{arena_name}")
+        player.send_message(f"\u00a7aJoined the match: \u00a7e{arena_name}")
 
     def cmd_stop(self, sender, arena_name):
         if arena_name is None:
             arena_name = next(iter(self.active_matches), None)
         if arena_name and arena_name in self.active_matches:
             self.end_match(arena_name, reason="admin")
-            sender.send_message("\u00a7ePartie arretee.")
+            sender.send_message("\u00a7eMatch stopped.")
         else:
-            sender.send_message("\u00a7cAucune partie active.")
+            sender.send_message("\u00a7cNo active match.")
 
     def cmd_list(self, sender):
         arenas = self.arenas.arenas()
         if not arenas:
-            sender.send_message("\u00a7cAucune arene.")
+            sender.send_message("\u00a7cNo arenas.")
             return
         for name, arena in arenas.items():
             match = self.active_matches.get(name)
-            state = "\u00a7cen cours" if match and not match.get("ended") else "\u00a7alibre"
+            state = "\u00a7cin progress" if match and not match.get("ended") else "\u00a7afree"
             sender.send_message(f"\u00a7e{name} \u00a77- {len(arena['spawns'])} spawns - {state}")
 
     def handle_weapon_kill(self, shooter_name, target_name, is_headshot=False):
@@ -296,7 +296,7 @@ class QuakeGameManager:
 
         remaining = self.WIN_KILLS - kills
         if remaining == 5:
-            self.broadcast(match, f"\u00a7e{shooter_name} n'est plus qu'a 5 kills de la victoire !")
+            self.broadcast(match, f"\u00a7e{shooter_name} is 5 kills away from victory!")
         elif kills >= self.WIN_KILLS:
             self.end_match(match["arena"], winner=shooter_name, reason="kills")
         return True
@@ -326,7 +326,7 @@ class QuakeGameManager:
         except Exception:
             killer_name = None
         if killer_name and killer_name in match["players"] and killer_name != player.name:
-            self.broadcast(match, f"\u00a7c{player.name} \u00a77a ete elimine par \u00a7e{killer_name}")
+            self.broadcast(match, f"\u00a7c{player.name} \u00a77was eliminated by \u00a7e{killer_name}")
         self.pending_respawns[player.name] = match["arena"]
         self.plugin.server.scheduler.run_task(
             self.plugin, lambda: self._respawn(player.name), delay=self.RESPAWN_DELAY_TICKS
@@ -416,11 +416,11 @@ class QuakeGameManager:
                 pass
 
         if winner:
-            self.broadcast_title(match, "\u00a76Victoire !", f"\u00a7e{winner}", stay=self.WINNER_TITLE_STAY_TICKS)
-            self.broadcast(match, f"\u00a76{winner} \u00a7eremporte la partie !")
+            self.broadcast_title(match, "\u00a76Victory!", f"\u00a7e{winner}", stay=self.WINNER_TITLE_STAY_TICKS)
+            self.broadcast(match, f"\u00a76{winner} \u00a7ewins the match!")
         else:
-            self.broadcast_title(match, "\u00a7cFin de la partie", "", stay=self.WINNER_TITLE_STAY_TICKS)
-            self.broadcast(match, "\u00a7eLa partie est terminee.")
+            self.broadcast_title(match, "\u00a7cMatch over", "", stay=self.WINNER_TITLE_STAY_TICKS)
+            self.broadcast(match, "\u00a7eThe match is over.")
 
         for name in list(match["players"]):
             self.player_to_match.pop(name, None)

@@ -68,7 +68,7 @@ def run_auto_update():
         tag = str(release.get("tag_name", "")).lstrip("v")
         current = endstone_quake.__version__
         if _version_tuple(tag) <= _version_tuple(current):
-            print(PURPLE + "[Quake] Deja a jour (v" + current + ")" + RESET, flush=True)
+            print(PURPLE + "[Quake] Up to date (v" + current + ")" + RESET, flush=True)
             return
 
         asset = next(
@@ -76,7 +76,7 @@ def run_auto_update():
             None,
         )
         if asset is None:
-            print(PURPLE + "[Quake] Aucun .whl dans la derniere release" + RESET, flush=True)
+            print(PURPLE + "[Quake] No .whl found in the latest release" + RESET, flush=True)
             return
 
         os.makedirs(PLUGINS_DIR, exist_ok=True)
@@ -96,9 +96,9 @@ def run_auto_update():
         _cleanup_old_install()
 
         print(
-            PURPLE + "[Quake] Mise a jour telechargee : " + asset["name"]
-            + " (redemarre le serveur une fois)" + RESET,
+            PURPLE + "[Quake] Update downloaded: " + asset["name"]
+            + " (restart the server once)" + RESET,
             flush=True,
         )
     except Exception as error:
-        print(PURPLE + "[Quake] Mise a jour ignoree : " + str(error) + RESET, flush=True)
+        print(PURPLE + "[Quake] Update skipped: " + str(error) + RESET, flush=True)

@@ -15,14 +15,14 @@ def make_arena_commands(game):
     g = game.lower()
     perm = "quake.command.admin"
     commands = {
-        f"p1{g}": {"description": f"{game}: definir le coin 1 du modele", "usages": [f"/p1{g}"], "permissions": [perm]},
-        f"p2{g}": {"description": f"{game}: definir le coin 2 du modele", "usages": [f"/p2{g}"], "permissions": [perm]},
-        f"savearena{g}": {"description": f"{game}: sauvegarder le modele d'arene", "usages": [f"/savearena{g}"], "permissions": [perm]},
-        f"addspawn{g}": {"description": f"{game}: ajouter un spawn au modele", "usages": [f"/addspawn{g}"], "permissions": [perm]},
-        f"clearspawns{g}": {"description": f"{game}: supprimer les spawns du modele", "usages": [f"/clearspawns{g}"], "permissions": [perm]},
-        f"placearena{g}": {"description": f"{game}: placer une arene", "usages": [f"/placearena{g} <name: str>"], "permissions": [perm]},
-        f"cutarena{g}": {"description": f"{game}: retirer une arene", "usages": [f"/cutarena{g} <name: str>"], "permissions": [perm]},
-        f"listarenas{g}": {"description": f"{game}: lister les arenes", "usages": [f"/listarenas{g}"], "permissions": [perm]},
+        f"p1{g}": {"description": f"{game}: set corner 1 of the template", "usages": [f"/p1{g}"], "permissions": [perm]},
+        f"p2{g}": {"description": f"{game}: set corner 2 of the template", "usages": [f"/p2{g}"], "permissions": [perm]},
+        f"savearena{g}": {"description": f"{game}: save the arena template", "usages": [f"/savearena{g}"], "permissions": [perm]},
+        f"addspawn{g}": {"description": f"{game}: add a spawn to the template", "usages": [f"/addspawn{g}"], "permissions": [perm]},
+        f"clearspawns{g}": {"description": f"{game}: clear the template spawns", "usages": [f"/clearspawns{g}"], "permissions": [perm]},
+        f"placearena{g}": {"description": f"{game}: place an arena", "usages": [f"/placearena{g} <name: str>"], "permissions": [perm]},
+        f"cutarena{g}": {"description": f"{game}: remove an arena", "usages": [f"/cutarena{g} <name: str>"], "permissions": [perm]},
+        f"listarenas{g}": {"description": f"{game}: list arenas", "usages": [f"/listarenas{g}"], "permissions": [perm]},
     }
     return commands, {}
 
@@ -76,7 +76,7 @@ class ArenaManager:
         server = self.plugin.server
         ok = server.dispatch_command(server.command_sender, command)
         if not ok:
-            self.plugin.logger.warning(f"[{self.game}] commande echouee: {command}")
+            self.plugin.logger.warning(f"[{self.game}] command failed: {command}")
         return ok
 
     def _dim(self, player):
@@ -108,7 +108,7 @@ class ArenaManager:
         action = command.name[: -len(self.game)]
         player = sender if isinstance(sender, Player) else None
         if action in ("p1", "p2", "addspawn", "savearena") and player is None:
-            sender.send_message("Commande reservee aux joueurs.")
+            sender.send_message("Player-only command.")
             return True
         fn = getattr(self, "_do_" + action, None)
         if fn is None:
@@ -123,16 +123,16 @@ class ArenaManager:
 
     def _do_p1(self, player, args):
         self.selection.setdefault(player.name, {})["p1"] = self._block(player)
-        player.send_message(f"Point 1 : {self._block(player)}")
+        player.send_message(f"Point 1: {self._block(player)}")
 
     def _do_p2(self, player, args):
         self.selection.setdefault(player.name, {})["p2"] = self._block(player)
-        player.send_message(f"Point 2 : {self._block(player)}")
+        player.send_message(f"Point 2: {self._block(player)}")
 
     def _do_savearena(self, player, args):
         sel = self.selection.get(player.name, {})
         if "p1" not in sel or "p2" not in sel:
-            player.send_message(f"Definis d'abord /p1{self.game} et /p2{self.game}.")
+            player.send_message(f"Set /p1{self.game} and /p2{self.game} first.")
             return
         a, b = sel["p1"], sel["p2"]
         mn = [min(a[i], b[i]) for i in range(3)]
@@ -159,7 +159,7 @@ class ArenaManager:
                 self._dim_cmd(dimension, f"structure save {self._sname(i)} {x} {y} {z} {x + tx - 1} {y + ty - 1} {z + tz - 1} disk")
             self.template = {"min": mn, "size": size, "spawns": spawns, "dimension": dimension}
             self._save_template()
-            player.send_message(f"Modele sauvegarde : {size[0]}x{size[1]}x{size[2]}, {len(spawns)} spawn(s).")
+            player.send_message(f"Template saved: {size[0]}x{size[1]}x{size[2]}, {len(spawns)} spawn(s).")
 
         def cleanup():
             for area in areas:
@@ -167,46 +167,46 @@ class ArenaManager:
 
         self._later(60, save)
         self._later(180, cleanup)
-        player.send_message("Sauvegarde du modele en cours...")
+        player.send_message("Saving the template...")
 
     def _do_addspawn(self, player, args):
         if not self.template:
-            player.send_message(f"Sauvegarde d'abord le modele avec /savearena{self.game}.")
+            player.send_message(f"Save the template with /savearena{self.game} first.")
             return
         loc, mn = player.location, self.template["min"]
         rel = [round(loc.x - mn[0], 2), round(loc.y - mn[1], 2), round(loc.z - mn[2], 2), round(loc.yaw, 1)]
         self.template["spawns"].append(rel)
         self._save_template()
-        player.send_message(f"Spawn #{len(self.template['spawns'])} ajoute (relatif) : {rel[:3]}")
+        player.send_message(f"Spawn #{len(self.template['spawns'])} added (relative): {rel[:3]}")
 
     def _do_clearspawns(self, sender, args):
         if self.template:
             self.template["spawns"] = []
             self._save_template()
-        sender.send_message("Spawns du modele supprimes.")
+        sender.send_message("Template spawns cleared.")
 
     def _do_listarenas(self, sender, args):
         if not self.data["arenas"]:
-            sender.send_message("Aucune arene.")
+            sender.send_message("No arenas.")
             return
         for n, a in self.data["arenas"].items():
-            sender.send_message(f"- {n} : origine {a['origin']}, {len(a['spawns'])} spawn(s)")
+            sender.send_message(f"- {n}: origin {a['origin']}, {len(a['spawns'])} spawn(s)")
 
     def _do_placearena(self, sender, args):
         name = args[0].lower() if args else ""
         if not NAME_RE.match(name):
-            sender.send_message("Nom invalide (a-z, 0-9, _).")
+            sender.send_message("Invalid name (a-z, 0-9, _).")
             return
         if not self.template:
-            sender.send_message(f"Aucun modele : /savearena{self.game} d'abord.")
+            sender.send_message(f"No template yet: run /savearena{self.game} first.")
             return
         if name in self.data["arenas"]:
-            sender.send_message("Ce nom existe deja.")
+            sender.send_message("That name already exists.")
             return
         size, mn = self.template["size"], self.template["min"]
         spacing = self.data["spacing"]
         if size[0] + 32 > spacing:
-            sender.send_message("Modele trop large pour l'espacement configure.")
+            sender.send_message("Template is too wide for the configured spacing.")
             return
         if isinstance(sender, Player):
             loc = sender.location
@@ -244,20 +244,20 @@ class ArenaManager:
             arena["ready"] = True
             for cb in self.on_arena_added:
                 cb(name, arena)
-            sender.send_message(f"Arene '{name}' prete ({len(spawns)} spawns).")
+            sender.send_message(f"Arena '{name}' ready ({len(spawns)} spawns).")
 
         self._later(60, load)
         self._later(160, finish)
-        sender.send_message(f"Placement de '{name}' en cours...")
+        sender.send_message(f"Placing '{name}'...")
 
     def _do_cutarena(self, sender, args):
         name = args[0].lower() if args else ""
         arena = self.data["arenas"].get(name)
         if arena is None:
-            sender.send_message("Arene inconnue.")
+            sender.send_message("Unknown arena.")
             return
         if self.can_remove and not self.can_remove(name):
-            sender.send_message("Une partie est en cours dans cette arene.")
+            sender.send_message("A match is running in this arena.")
             return
         for cb in self.on_arena_removed:
             cb(name, arena)
@@ -288,4 +288,4 @@ class ArenaManager:
 
         self._later(60, clear)
         self._later(200, cleanup)
-        sender.send_message(f"Arene '{name}' retiree.")
+        sender.send_message(f"Arena '{name}' removed.")

@@ -151,16 +151,6 @@ et quittent avec `/leave`.
 
 Verifier la liaison et les arenes disponibles avec `/mm list`.
 
-## Licence
-
-Ce projet est distribue sous la **ObiDev Studios Plugin License**.
-
-- Utilisation non commerciale uniquement.
-- Revente et redistribution payante interdites sans autorisation ecrite.
-- Attribution obligatoire a ObiDev Studios.
-
-Le texte complet se trouve dans le fichier `LICENSE`.
-
 ## Release
 
 Pousser sur `main` declenche le build et la publication du wheel via GitHub Actions.

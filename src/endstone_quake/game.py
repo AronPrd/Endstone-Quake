@@ -106,7 +106,9 @@ class QuakeGameManager:
 
     def remove_quake_item(self, player):
         try:
-            player.inventory.set_item(0, None)
+            item = player.inventory.get_item(0)
+            if item is not None and "iron_spear" in str(item.type):
+                player.inventory.set_item(0, None)
         except Exception:
             pass
 
